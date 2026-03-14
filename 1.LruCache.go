@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log"
 	"sync"
 )
 
@@ -79,7 +78,6 @@ func (c *ShardedLRUCache) Get(key int) int {
 		shard.insert(node)
 		return node.val
 	}
-	log.Println("Cache Miss")
 	return -1
 }
 

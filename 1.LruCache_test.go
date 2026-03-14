@@ -233,3 +233,39 @@ func assertEqual(t *testing.T, label string, got, want int) {
 		t.Errorf("%s: expected %d, got %d", label, want, got)
 	}
 }
+
+func BenchmarkLRU_SingleShard(b *testing.B) {
+	// 1000 capacity, all bottlenecked on 1 shard
+	cache := Constructor(1000, 1)
+
+	b.ResetTimer()
+
+	b.RunParallel(func(pb *testing.PB) {
+		i := 0 // Local counter for this specific goroutine
+		for pb.Next() {
+			// Modulo 500 forces a realistic mix of cache hits and misses
+			key := i % 500
+			cache.Put(key, i)
+			cache.Get(key)
+			i++
+		}
+	})
+}
+
+// Benchmark with 16 Shards (Simulating our high-throughput concurrent cache)
+func BenchmarkLRU_16Shards(b *testing.B) {
+	// 1000 capacity, load-balanced across 16 independent locks
+	cache := Constructor(1000, 16)
+
+	b.ResetTimer()
+
+	b.RunParallel(func(pb *testing.PB) {
+		i := 0
+		for pb.Next() {
+			key := i % 500
+			cache.Put(key, i)
+			cache.Get(key)
+			i++
+		}
+	})
+}
